@@ -5,6 +5,7 @@ import { ckdEpi2021, formatValue, matchBiomarker, parseRefRange, toSI } from "..
 import { evaluateMedication, matchDrug, parseDirections } from "../medications";
 import type { PatientContext, RawDocument } from "../types";
 import { DEMO_CASES } from "@/lib/demo/cases";
+import { buildIcs, DEFAULT_TIMES } from "@/lib/ics";
 
 const def = (id: string) => BIOMARKER_BY_ID.get(id)!;
 const male: PatientContext = { age: 50, sex: "male" };
@@ -342,5 +343,30 @@ describe("lab's own reference range", () => {
     const r = evaluateDocument(doc({ biomarkers: [{ name: "Vitamin D", value: 12.4, unit: "ng/mL", refRange: "30 - 100" }] }), male);
     expect(r.biomarkers[0].labRange).toMatchObject({ labSays: "low", agrees: true });
     expect(r.biomarkers[0].labRange!.loSI!).toBeCloseTo(74.9, 0);
+  });
+});
+
+describe("calendar export (.ics)", () => {
+  const labels = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", bedtime: "Bedtime", suhoor: "Suhoor", iftar: "Iftar", night: "Night" };
+  const c = DEMO_CASES.find((x) => x.id === "cardiometabolic")!;
+  const opts = (fasting: boolean) => ({ fasting, times: DEFAULT_TIMES, start: new Date(2026, 11, 1), labels, title: "Test", lang: "en" as const });
+
+  it("creates one daily event per slot and a weekly event for weekly doses", () => {
+    const r = evaluateDocument(c.doc, c.context);
+    const { ics, events } = buildIcs(r.medications, opts(false));
+    // morning (Glucophage), evening (Glucophage), bedtime (Lipitor), weekly morning (Vitamin D)
+    expect(events).toBe(4);
+    expect(ics).toContain("RRULE:FREQ=WEEKLY");
+    expect(ics).toContain("DTSTART:20261201T080000");
+    expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+    expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+  });
+
+  it("uses Ramadan slots and a 30-day series when fasting", () => {
+    const r = evaluateDocument(c.doc, { ...c.context, ramadan: true });
+    const { ics } = buildIcs(r.medications, opts(true));
+    expect(ics).toContain("COUNT=30");
+    expect(ics).toContain("Iftar");
+    expect(ics).not.toContain("Morning");
   });
 });

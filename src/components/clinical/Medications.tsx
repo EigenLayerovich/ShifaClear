@@ -2,6 +2,7 @@
 
 import { useSettings } from "@/components/Settings";
 import type { EvaluatedMedication, TimeSlot } from "@/lib/clinical/types";
+import { CalendarExport } from "./CalendarExport";
 
 type RamadanSlot = "suhoor" | "iftar" | "night";
 const SLOTS: { id: TimeSlot; icon: string }[] = [
@@ -89,6 +90,8 @@ export function MedicationTimetable({ meds, fasting = false }: { meds: Evaluated
           </div>
         </div>
       )}
+
+      <CalendarExport meds={meds} fasting={fasting} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {meds.map((m) => (

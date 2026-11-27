@@ -7,6 +7,11 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  calendarButton: "Add reminders to my calendar",
+  calendarIntro: "Choose your times. Each time gets a daily reminder listing the medicines to take.",
+  calendarIntroRamadan: "Set your local suhoor and iftar times. Reminders repeat for 30 days.",
+  calendarDownload: "Download calendar file",
+  calendarTitle: "ShifaClear medicine reminder. Follow your doctor's instructions.",
   patientView: "Patient",
   clinicianView: "Clinician",
   labDisagree: (lab: string, ours: string) =>
@@ -142,6 +147,11 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  calendarButton: "أضف التذكيرات إلى تقويمي",
+  calendarIntro: "اختر أوقاتك. لكل وقت تذكير يومي بالأدوية التي يجب تناولها.",
+  calendarIntroRamadan: "اضبط وقتي السحور والإفطار في منطقتك. تتكرر التذكيرات لمدة 30 يوماً.",
+  calendarDownload: "تنزيل ملف التقويم",
+  calendarTitle: "تذكير بالدواء من شفاء كلير. اتبع تعليمات طبيبك.",
   patientView: "المريض",
   clinicianView: "الطبيب",
   labDisagree: (lab: string, ours: string) =>
