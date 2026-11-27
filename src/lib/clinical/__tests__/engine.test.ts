@@ -278,3 +278,42 @@ describe("sick-day medicines (SADMANS)", () => {
     expect(evaluateDocument(doc({ medications: rx("Lipitor") }), { ...male, sickDay: true }).alerts).toHaveLength(0);
   });
 });
+
+describe("Ramadan mode (IDF-DAR 2021)", () => {
+  const fast = { ...male, ramadan: true };
+  const med = (name: string, directions: string) => ({ name, strength: "", directions });
+  const plan = (name: string, directions: string) =>
+    evaluateDocument(doc({ medications: [med(name, directions)] }), fast).medications[0].ramadan!;
+
+  it("moves medicines to suhoor / iftar / night", () => {
+    expect(plan("Glucophage", "BD with meals").slots).toEqual(["iftar", "suhoor"]);
+    expect(plan("Euthyrox", "OD before breakfast").slots).toEqual(["suhoor"]);
+    expect(plan("Lasix", "OD mane").slots).toEqual(["iftar"]);
+    expect(plan("Lipitor", "OD at night").slots).toEqual(["night"]);
+    expect(plan("Concor", "OD").slots).toEqual(["iftar"]);
+  });
+  it("flags sulfonylureas and 3x-daily metformin for dose review", () => {
+    expect(plan("Amaryl", "OD").doseReview).toBe(true);
+    expect(plan("Glucophage", "TDS").doseReview).toBe(true);
+    expect(plan("Glucophage", "BD").doseReview).toBe(false);
+  });
+  it("adds fasting alerts", () => {
+    const a = evaluateDocument(doc({ medications: [med("Amaryl", "OD"), med("Jardiance", "OD"), med("Augmentin", "TDS")] }), fast).alerts.map((x) => x.id);
+    expect(a).toEqual(expect.arrayContaining(["fasting_sulfonylurea", "fasting_dehydration", "fasting_break_rules", "fasting_frequent_doses"]));
+  });
+  it("warns before fasting with eGFR < 30", () => {
+    const r = evaluateDocument(doc({ biomarkers: [{ name: "Creatinine", value: 300, unit: "µmol/L" }] }), fast);
+    expect(r.alerts.map((x) => x.id)).toContain("fasting_kidney");
+  });
+  it("keeps calcium away from levothyroxine at suhoor", () => {
+    const r = evaluateDocument(doc({ medications: [med("Euthyrox", "OD before breakfast"), med("Calcium-D3", "BD with meals")] }), fast);
+    const ca = r.medications.find((m) => m.rawName === "Calcium-D3")!.ramadan!;
+    expect(ca.slots).toEqual(["iftar", "night"]);
+    expect(ca.slots).not.toContain("suhoor");
+  });
+  it("does nothing when not fasting", () => {
+    const r = evaluateDocument(doc({ medications: [med("Amaryl", "OD")] }), male);
+    expect(r.medications[0].ramadan).toBeUndefined();
+    expect(r.alerts.some((x) => x.category === "fasting")).toBe(false);
+  });
+});

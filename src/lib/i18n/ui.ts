@@ -7,6 +7,9 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  ramadanSlot: { suhoor: "Suhoor (before dawn)", iftar: "Iftar (sunset)", night: "Night (after Taraweeh)" },
+  ramadanIntro: "Ramadan timetable: suggested times while fasting. Any change of dose must come from your doctor.",
+  doseReview: "Ask your doctor about the dose",
   sickToggle: "Unwell now (vomiting, diarrhoea, fever)",
   ramadanToggle: "Fasting (Ramadan)",
   sickDayTitle: "Sick-day medicines",
@@ -135,6 +138,9 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  ramadanSlot: { suhoor: "السحور (قبل الفجر)", iftar: "الإفطار (المغرب)", night: "الليل (بعد التراويح)" },
+  ramadanIntro: "جدول رمضان: أوقات مقترحة أثناء الصيام. أي تغيير في الجرعة يجب أن يكون من طبيبك.",
+  doseReview: "اسأل طبيبك عن الجرعة",
   sickToggle: "مريض الآن (قيء، إسهال، حمى)",
   ramadanToggle: "صائم (رمضان)",
   sickDayTitle: "أدوية أيام المرض",

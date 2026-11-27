@@ -168,6 +168,8 @@ export type EvaluatedMedication = {
   food: FoodRule;
   timesPerDay: number | null;
   tips: L10n[];
+  /** Present only when the patient is fasting. */
+  ramadan?: { slots: ("suhoor" | "iftar" | "night")[]; note?: L10n; doseReview: boolean };
 };
 
 export type Severity = "critical" | "major" | "moderate";

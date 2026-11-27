@@ -213,7 +213,7 @@ export default function Home() {
                 </div>
               )}
               <BiomarkerDashboard items={report.biomarkers} unmatched={report.unmatched} />
-              <MedicationTimetable meds={report.medications} />
+              <MedicationTimetable meds={report.medications} fasting={!!report.context.ramadan} />
             </div>
             <aside className="flex min-w-0 flex-col gap-6">
               <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>

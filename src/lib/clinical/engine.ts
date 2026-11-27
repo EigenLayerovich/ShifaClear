@@ -4,6 +4,7 @@ import { ckdEpi2021, evaluateBiomarker, gaugePercent, matchBiomarker, round, sta
 import { evaluateMedication } from "./medications";
 import { panicAlerts, runRules } from "./rules";
 import { SICK_DAY_SOURCE, sickDayAlert, sickDayMedicines } from "./sickday";
+import { ramadanAlerts, ramadanPlan, separateFromLevothyroxine } from "./ramadan";
 import type {
   AuditStep,
   ClinicalAlert,
@@ -135,6 +136,28 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
   // 6. Safety rules
   const labs = new Map(biomarkers.map((b) => [b.def.id, b]));
   const alerts: ClinicalAlert[] = [...panicAlerts(biomarkers, audit), ...runRules({ meds: medications, labs, priorCreatinine, audit })];
+
+  // Ramadan fasting: timing plan per medicine + fasting-risk alerts
+  if (ctx.ramadan) {
+    for (const m of medications) {
+      m.ramadan = ramadanPlan(m);
+      audit.push({
+        stage: "medication",
+        text: `Ramadan: ${m.rawName} → ${m.ramadan.slots.join(", ") || "only if needed"}${m.ramadan.doseReview ? " (dose review with doctor)" : ""}`,
+        ok: !m.ramadan.doseReview,
+      });
+    }
+    const moved = separateFromLevothyroxine(medications);
+    if (moved.length)
+      audit.push({ stage: "medication", text: `Ramadan: ${moved.join(", ")} moved from suhoor to night (≥4 h from levothyroxine)` });
+    const fasting = ramadanAlerts(medications, labs);
+    audit.push({
+      stage: "rule",
+      text: `Fasting rules (IDF-DAR 2021): ${fasting.length ? fasting.map((a) => a.id).join(", ") : "none fired"}`,
+      ok: !fasting.some((a) => a.severity !== "moderate"),
+    });
+    alerts.push(...fasting);
+  }
 
   // Sick-day medicines (always listed; an alert only when the user says they are unwell)
   const sickDay = sickDayMedicines(medications);
