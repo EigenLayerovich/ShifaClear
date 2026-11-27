@@ -214,3 +214,47 @@ export function evaluateBiomarker(
   });
   return { ...base, si: c.si, us: fromSI(def, c.si, "US"), status, gaugePercent: gaugePercent(def, c.si) };
 }
+
+// ---------- the lab's own printed reference range ----------
+
+const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
+const num = (x: string) => Number(x.replace(",", "."));
+
+/** Parses "3.5 - 5.1", "3.5–5.1", "3.5 to 5.1", "< 5.2", "≤ 40", "up to 40", "> 1.0", "≥ 60". Values in the printed unit. */
+export function parseRefRange(text: string): { lo: number | null; hi: number | null } | null {
+  const s = text.trim().toLowerCase();
+  let m = s.match(new RegExp(String.raw`^${NUM}\s*(?:-|–|—|to)\s*${NUM}`));
+  if (m) return { lo: num(m[1]), hi: num(m[2]) };
+  m = s.match(new RegExp(String.raw`^(?:<|<=|≤|up to|below|less than)\s*${NUM}`));
+  if (m) return { lo: null, hi: num(m[1]) };
+  m = s.match(new RegExp(String.raw`^(?:>|>=|≥|above|more than|greater than)\s*${NUM}`));
+  if (m) return { lo: num(m[1]), hi: null };
+  return null;
+}
+
+export function compareLabRange(
+  b: EvaluatedBiomarker,
+  refRange: string,
+  rawName: string,
+  audit: AuditStep[],
+): EvaluatedBiomarker["labRange"] {
+  if (b.si === null || b.status === "unverified") return undefined;
+  const parsed = parseRefRange(refRange);
+  if (!parsed) {
+    audit.push({ stage: "range", text: `${b.def.label.en}: lab range "${refRange}" could not be parsed → shown as text only`, ok: false });
+    return undefined;
+  }
+  const conv = (v: number | null) => (v === null ? null : toSI(b.def, v, b.rawUnit, rawName).si);
+  const loSI = conv(parsed.lo);
+  const hiSI = conv(parsed.hi);
+  if ((parsed.lo !== null && loSI === null) || (parsed.hi !== null && hiSI === null)) return undefined;
+  const labSays = loSI !== null && b.si < loSI ? "low" : hiSI !== null && b.si > hiSI ? "high" : "normal";
+  const oursNormal = b.status === "normal";
+  const agrees = oursNormal === (labSays === "normal");
+  audit.push({
+    stage: "range",
+    text: `${b.def.label.en}: lab range "${refRange}" → ${loSI ?? "–"}…${hiSI ?? "–"} ${b.def.siUnit}; lab says ${labSays.toUpperCase()}, ShifaClear says ${b.status.toUpperCase()} → ${agrees ? "agree" : "DISAGREE (shown to user)"}`,
+    ok: agrees,
+  });
+  return { text: refRange, loSI, hiSI, labSays, agrees };
+}

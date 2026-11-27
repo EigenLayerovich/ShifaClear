@@ -111,6 +111,8 @@ export type EvaluatedBiomarker = {
   gaugePercent: number | null;
   derived?: boolean; // calculated by the engine (e.g. eGFR), not printed on the report
   prior?: { si: number; trend: "improving" | "worsening" | "stable" };
+  /** The reference range printed by the lab, converted to SI and compared with ours. */
+  labRange?: { text: string; loSI: number | null; hiSI: number | null; labSays: "low" | "normal" | "high"; agrees: boolean };
   note?: L10n;
 };
 

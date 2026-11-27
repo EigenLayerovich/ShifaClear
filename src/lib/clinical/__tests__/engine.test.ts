@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BIOMARKER_BY_ID } from "../biomarkers";
 import { evaluateDocument } from "../engine";
-import { ckdEpi2021, formatValue, matchBiomarker, toSI } from "../evaluate";
+import { ckdEpi2021, formatValue, matchBiomarker, parseRefRange, toSI } from "../evaluate";
 import { evaluateMedication, matchDrug, parseDirections } from "../medications";
 import type { PatientContext, RawDocument } from "../types";
 import { DEMO_CASES } from "@/lib/demo/cases";
@@ -315,5 +315,32 @@ describe("Ramadan mode (IDF-DAR 2021)", () => {
     const r = evaluateDocument(doc({ medications: [med("Amaryl", "OD")] }), male);
     expect(r.medications[0].ramadan).toBeUndefined();
     expect(r.alerts.some((x) => x.category === "fasting")).toBe(false);
+  });
+});
+
+describe("lab's own reference range", () => {
+  it.each([
+    ["3.5 - 5.1", 3.5, 5.1],
+    ["3,5–5,1", 3.5, 5.1],
+    ["62 to 106", 62, 106],
+    ["< 5.2", null, 5.2],
+    ["≤ 40", null, 40],
+    ["Up to 41", null, 41],
+    ["> 1.0", 1.0, null],
+    [">= 60", 60, null],
+  ])("parses %s", (text, lo, hi) => expect(parseRefRange(text)).toEqual({ lo, hi }));
+
+  it("returns null for text it can't read", () => expect(parseRefRange("see comment")).toBeNull());
+
+  it("converts the lab range with the value's unit and reports disagreement", () => {
+    const r = evaluateDocument(doc({ biomarkers: [{ name: "ALT", value: 52, unit: "U/L", refRange: "0 - 55" }] }), male);
+    expect(r.biomarkers[0].status).toBe("high");
+    expect(r.biomarkers[0].labRange).toMatchObject({ labSays: "normal", agrees: false });
+  });
+
+  it("agrees when both say abnormal, after unit conversion", () => {
+    const r = evaluateDocument(doc({ biomarkers: [{ name: "Vitamin D", value: 12.4, unit: "ng/mL", refRange: "30 - 100" }] }), male);
+    expect(r.biomarkers[0].labRange).toMatchObject({ labSays: "low", agrees: true });
+    expect(r.biomarkers[0].labRange!.loSI!).toBeCloseTo(74.9, 0);
   });
 });

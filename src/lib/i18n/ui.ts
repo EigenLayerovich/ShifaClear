@@ -7,6 +7,8 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  labDisagree: (lab: string, ours: string) =>
+    `Your lab calls this result “${lab}”, ShifaClear's range says “${ours}”. Ranges differ between labs and test methods: ask your doctor which applies to you.`,
   ramadanSlot: { suhoor: "Suhoor (before dawn)", iftar: "Iftar (sunset)", night: "Night (after Taraweeh)" },
   ramadanIntro: "Ramadan timetable: suggested times while fasting. Any change of dose must come from your doctor.",
   doseReview: "Ask your doctor about the dose",
@@ -138,6 +140,8 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  labDisagree: (lab: string, ours: string) =>
+    `يعتبر مختبرك هذه النتيجة «${lab}»، بينما يعتبرها نطاق شفاء كلير «${ours}». تختلف النطاقات بين المختبرات وطرق الفحص، لذا اسأل طبيبك أيهما ينطبق عليك.`,
   ramadanSlot: { suhoor: "السحور (قبل الفجر)", iftar: "الإفطار (المغرب)", night: "الليل (بعد التراويح)" },
   ramadanIntro: "جدول رمضان: أوقات مقترحة أثناء الصيام. أي تغيير في الجرعة يجب أن يكون من طبيبك.",
   doseReview: "اسأل طبيبك عن الجرعة",

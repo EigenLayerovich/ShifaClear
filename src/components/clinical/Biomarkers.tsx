@@ -43,7 +43,7 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
   const [nLo, nHi] = normalRange(b.bands);
   const fmt = (si: number) => formatValue(b.def, si, units);
   const normal =
-    nLo !== null && nHi !== null ? `${fmt(nLo)}–${fmt(nHi)}` : nHi !== null ? `< ${fmt(nHi)}` : nLo !== null ? `≥ ${fmt(nLo)}` : "";
+    nLo !== null && nHi !== null ? `${fmt(nLo)}–${fmt(nHi)}` : nHi !== null ? `${b.bands.find((x) => x.status === "normal")?.incl ? "≤" : "<"} ${fmt(nHi)}` : nLo !== null ? `≥ ${fmt(nLo)}` : "";
   const converted = !b.derived && normUnit(b.rawUnit) !== normUnit(unit);
 
   return (
@@ -83,6 +83,14 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
           </span>
         )}
         {b.derived && <span className="rounded-md bg-accent-soft px-2 py-0.5 text-accent">{t.calculated}</span>}
+        {b.labRange && (
+          <span className={`rounded-md px-2 py-0.5 ${b.labRange.agrees ? "bg-surface-2 text-muted" : "bg-warn-soft text-warn"}`}>
+            {t.labRange}:{" "}
+            <span dir="ltr">
+              {b.labRange.text} {b.rawUnit}
+            </span>
+          </span>
+        )}
         {b.prior && b.si !== null && (
           <span
             className={`rounded-md px-2 py-0.5 ${
@@ -97,6 +105,11 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
         )}
       </div>
 
+      {b.labRange && !b.labRange.agrees && (
+        <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+          {t.labDisagree(t.status[b.labRange.labSays], t.status[b.status])}
+        </p>
+      )}
       {b.note && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">{b.note[lang]}</p>}
 
       <button onClick={() => setOpen(!open)} className="mt-3 self-start text-sm font-medium text-primary hover:underline" aria-expanded={open}>

@@ -1,6 +1,6 @@
 // Orchestrates the deterministic pipeline: raw document -> verified clinical report.
 import { BIOMARKER_BY_ID } from "./biomarkers";
-import { ckdEpi2021, evaluateBiomarker, gaugePercent, matchBiomarker, round, statusFor, toSI, trendOf, bandsFor } from "./evaluate";
+import { ckdEpi2021, compareLabRange, evaluateBiomarker, gaugePercent, matchBiomarker, round, statusFor, toSI, trendOf, bandsFor } from "./evaluate";
 import { evaluateMedication } from "./medications";
 import { panicAlerts, runRules } from "./rules";
 import { SICK_DAY_SOURCE, sickDayAlert, sickDayMedicines } from "./sickday";
@@ -46,7 +46,9 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
       continue;
     }
     audit.push({ stage: "match", text: `"${raw.name}" → ${def.label.en} (LOINC ${def.loinc})` });
-    biomarkers.push(evaluateBiomarker(def, raw, ctx, audit));
+    const evaluated = evaluateBiomarker(def, raw, ctx, audit);
+    if (raw.refRange?.trim()) evaluated.labRange = compareLabRange(evaluated, raw.refRange, raw.name, audit);
+    biomarkers.push(evaluated);
   }
 
   // 2. Derive eGFR from creatinine when the report doesn't print it
