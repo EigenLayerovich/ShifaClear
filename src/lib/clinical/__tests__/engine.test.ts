@@ -260,3 +260,21 @@ describe("demo cases", () => {
     expect(JSON.stringify(run("critical"))).toBe(JSON.stringify(run("critical")));
   });
 });
+
+describe("sick-day medicines (SADMANS)", () => {
+  const rx = (...names: string[]) => names.map((name) => ({ name, strength: "", directions: "OD" }));
+  it("lists only SADMANS medicines, with their letter", () => {
+    const r = evaluateDocument(doc({ medications: rx("Tritace", "Lasix", "Glucophage", "Lipitor", "Jardiance", "Amaryl", "Brufen") }), male);
+    expect(r.sickDay.map((i) => `${i.med.rawName}:${i.letter}`)).toEqual([
+      "Tritace:A", "Lasix:D", "Glucophage:M", "Jardiance:S", "Amaryl:S", "Brufen:N",
+    ]);
+  });
+  it("raises an alert only when the patient is unwell", () => {
+    const d = doc({ medications: rx("Cozaar") });
+    expect(ids(d)).not.toContain("sick_day");
+    expect(evaluateDocument(d, { ...male, sickDay: true }).alerts.map((a) => a.id)).toContain("sick_day");
+  });
+  it("no medicines → no alert even when unwell", () => {
+    expect(evaluateDocument(doc({ medications: rx("Lipitor") }), { ...male, sickDay: true }).alerts).toHaveLength(0);
+  });
+});

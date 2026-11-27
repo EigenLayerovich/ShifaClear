@@ -9,7 +9,14 @@ export type L10n = Record<Lang, string>;
 export type UnitSystem = "SI" | "US";
 export type Sex = "male" | "female";
 
-export type PatientContext = { age: number; sex: Sex };
+export type PatientContext = {
+  age: number;
+  sex: Sex;
+  /** Unwell now: vomiting, diarrhoea, fever or not drinking enough. */
+  sickDay?: boolean;
+  /** Fasting during Ramadan. */
+  ramadan?: boolean;
+};
 
 export type OrganSystem = "glycemic" | "lipids" | "renal" | "hematology" | "liver" | "endocrine";
 
@@ -136,7 +143,8 @@ export type DrugClass =
   | "beta_blocker"
   | "ccb"
   | "penicillin"
-  | "vitamin_d";
+  | "vitamin_d"
+  | "sglt2";
 
 export type DrugDef = {
   generic: string;
@@ -169,6 +177,8 @@ export type AlertCategory =
   | "duplicate_therapy"
   | "timing_conflict"
   | "renal_caution"
+  | "sick_day"
+  | "fasting"
   | "needs_review";
 
 export type ClinicalAlert = {
@@ -200,6 +210,8 @@ export type ClinicalReport = {
   unmatched: UnmatchedBiomarker[];
   medications: EvaluatedMedication[];
   alerts: ClinicalAlert[];
+  /** Medicines that are commonly paused on sick days (SADMANS). */
+  sickDay: { med: EvaluatedMedication; letter: string; reason: L10n }[];
   risk: RiskLevel;
   audit: AuditStep[];
 };

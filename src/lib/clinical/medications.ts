@@ -5,6 +5,10 @@ import type { DrugDef, EvaluatedMedication, FoodRule, L10n, RawMedication, TimeS
 
 const P = {
   diabetes: { en: "Lowers blood sugar (diabetes)", ar: "يخفض السكر في الدم (السكري)" },
+  diabetesHeart: {
+    en: "Lowers blood sugar and protects the heart and kidneys",
+    ar: "يخفض السكر ويحمي القلب والكلى",
+  },
   cholesterol: { en: "Lowers cholesterol and protects the heart", ar: "يخفض الكوليسترول ويحمي القلب" },
   bp: { en: "Lowers blood pressure and protects the kidneys and heart", ar: "يخفض ضغط الدم ويحمي الكلى والقلب" },
   bpHeart: { en: "Lowers blood pressure and slows the heart rate", ar: "يخفض ضغط الدم ويبطئ نبض القلب" },
@@ -24,6 +28,11 @@ export const DRUGS: DrugDef[] = [
   { generic: "metformin", ingredients: ["metformin"], classes: ["metformin"], brands: ["glucophage", "glucophage xr", "cidophage", "metformin"], purpose: P.diabetes, defaultFood: "with_food" },
   { generic: "sitagliptin + metformin", ingredients: ["sitagliptin", "metformin"], classes: ["dpp4", "metformin"], brands: ["janumet", "janumet xr"], purpose: P.diabetes, defaultFood: "with_food" },
   { generic: "sitagliptin", ingredients: ["sitagliptin"], classes: ["dpp4"], brands: ["januvia", "sitagliptin"], purpose: P.diabetes },
+  { generic: "empagliflozin", ingredients: ["empagliflozin"], classes: ["sglt2"], brands: ["jardiance", "empagliflozin"], purpose: P.diabetesHeart, defaultSlots: ["morning"] },
+  { generic: "dapagliflozin", ingredients: ["dapagliflozin"], classes: ["sglt2"], brands: ["forxiga", "dapagliflozin"], purpose: P.diabetesHeart, defaultSlots: ["morning"] },
+  { generic: "empagliflozin + metformin", ingredients: ["empagliflozin", "metformin"], classes: ["sglt2", "metformin"], brands: ["synjardy"], purpose: P.diabetes, defaultFood: "with_food" },
+  { generic: "dapagliflozin + metformin", ingredients: ["dapagliflozin", "metformin"], classes: ["sglt2", "metformin"], brands: ["xigduo", "xigduo xr"], purpose: P.diabetes, defaultFood: "with_food" },
+  { generic: "glimepiride", ingredients: ["glimepiride"], classes: ["sulfonylurea"], brands: ["amaryl", "glimepiride"], purpose: P.diabetes, defaultSlots: ["morning"], defaultFood: "with_food" },
   { generic: "gliclazide", ingredients: ["gliclazide"], classes: ["sulfonylurea"], brands: ["diamicron", "diamicron mr", "gliclazide"], purpose: P.diabetes, defaultSlots: ["morning"], defaultFood: "with_food" },
   { generic: "atorvastatin", ingredients: ["atorvastatin"], classes: ["statin_cyp3a4"], brands: ["lipitor", "atorvastatin", "atorva"], purpose: P.cholesterol },
   { generic: "simvastatin", ingredients: ["simvastatin"], classes: ["statin_cyp3a4"], brands: ["zocor", "simvastatin"], purpose: P.cholesterol, defaultSlots: ["bedtime"] },

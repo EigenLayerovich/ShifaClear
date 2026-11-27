@@ -7,6 +7,13 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  sickToggle: "Unwell now (vomiting, diarrhoea, fever)",
+  ramadanToggle: "Fasting (Ramadan)",
+  sickDayTitle: "Sick-day medicines",
+  sickDayIntro:
+    "If you are vomiting, have diarrhoea or a fever, or can't eat and drink normally, these medicines can become risky. Ask your doctor or pharmacist for your personal sick-day plan before you need it.",
+  sickDayRestart: "They are usually restarted 24–48 hours after you are eating and drinking normally. Follow your own doctor's plan.",
+  sickDayNow: "You told us you are unwell: call your doctor or pharmacist today about these medicines.",
   scanTitle: "Check your own report",
   scanIntro: "Take a photo of a lab report or prescription, upload a PDF, or paste the text.",
   takePhoto: "Take photo",
@@ -128,6 +135,13 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  sickToggle: "مريض الآن (قيء، إسهال، حمى)",
+  ramadanToggle: "صائم (رمضان)",
+  sickDayTitle: "أدوية أيام المرض",
+  sickDayIntro:
+    "إذا كنت تعاني من القيء أو الإسهال أو الحمى، أو لا تستطيع الأكل والشرب بشكل طبيعي، فقد تصبح هذه الأدوية خطرة. اسأل طبيبك أو الصيدلي عن خطة أيام المرض الخاصة بك قبل أن تحتاجها.",
+  sickDayRestart: "عادةً يُعاد تناولها بعد 24 إلى 48 ساعة من عودتك للأكل والشرب بشكل طبيعي. اتبع خطة طبيبك.",
+  sickDayNow: "أخبرتنا أنك مريض الآن: اتصل بطبيبك أو الصيدلي اليوم بخصوص هذه الأدوية.",
   scanTitle: "افحص تقريرك",
   scanIntro: "التقط صورة لتقرير المختبر أو الوصفة الطبية، أو ارفع ملف PDF، أو الصق النص.",
   takePhoto: "التقط صورة",

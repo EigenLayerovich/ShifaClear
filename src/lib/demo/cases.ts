@@ -107,7 +107,7 @@ export const DEMO_CASES: DemoCase[] = [
       { en: "Call 998", ar: "اتصل 998" },
       { en: "Kidney injury", ar: "إصابة الكلى" },
     ],
-    context: { age: 62, sex: "male" },
+    context: { age: 62, sex: "male", sickDay: true },
     doc: {
       documentType: "mixed",
       reportDate: "2026-11-25",

@@ -9,6 +9,7 @@ import { BiomarkerDashboard } from "@/components/clinical/Biomarkers";
 import { DoctorPrep } from "@/components/clinical/DoctorPrep";
 import { MedicationTimetable } from "@/components/clinical/Medications";
 import { ScanPanel, type ScanResult } from "@/components/clinical/ScanPanel";
+import { SickDayCard } from "@/components/clinical/SickDayCard";
 import { ValuesEditor } from "@/components/clinical/ValuesEditor";
 import { evaluateDocument } from "@/lib/clinical/engine";
 import type { PatientContext, RawDocument } from "@/lib/clinical/types";
@@ -117,6 +118,22 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            {(
+              [
+                ["sickDay", t.sickToggle],
+                ["ramadan", t.ramadanToggle],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--primary)]"
+                  checked={!!ctx[key]}
+                  onChange={(e) => setCtx({ ...ctx, [key]: e.target.checked })}
+                />
+                {label}
+              </label>
+            ))}
             <button
               onClick={() => setEditing(!editing)}
               className="ms-auto text-sm font-medium text-primary hover:underline"
@@ -202,6 +219,7 @@ export default function Home() {
               <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>
                 <AlertList alerts={report.alerts} />
               </div>
+              <SickDayCard report={report} />
               <DoctorPrep report={report} />
             </aside>
           </div>

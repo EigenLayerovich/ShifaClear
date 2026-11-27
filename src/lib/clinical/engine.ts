@@ -3,6 +3,7 @@ import { BIOMARKER_BY_ID } from "./biomarkers";
 import { ckdEpi2021, evaluateBiomarker, gaugePercent, matchBiomarker, round, statusFor, toSI, trendOf, bandsFor } from "./evaluate";
 import { evaluateMedication } from "./medications";
 import { panicAlerts, runRules } from "./rules";
+import { SICK_DAY_SOURCE, sickDayAlert, sickDayMedicines } from "./sickday";
 import type {
   AuditStep,
   ClinicalAlert,
@@ -26,7 +27,7 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
   const audit: AuditStep[] = [];
   audit.push({
     stage: "input",
-    text: `Input: ${doc.biomarkers.length} results, ${doc.medications.length} medicines, ${doc.priorBiomarkers.length} prior results. Patient: ${ctx.sex}, ${ctx.age} y. No AI model is used in any step below.`,
+    text: `Input: ${doc.biomarkers.length} results, ${doc.medications.length} medicines, ${doc.priorBiomarkers.length} prior results. Patient: ${ctx.sex}, ${ctx.age} y${ctx.sickDay ? ", unwell today" : ""}${ctx.ramadan ? ", fasting (Ramadan)" : ""}. No AI model is used in any step below.`,
   });
 
   // 1. Match and evaluate each printed result
@@ -135,6 +136,19 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
   const labs = new Map(biomarkers.map((b) => [b.def.id, b]));
   const alerts: ClinicalAlert[] = [...panicAlerts(biomarkers, audit), ...runRules({ meds: medications, labs, priorCreatinine, audit })];
 
+  // Sick-day medicines (always listed; an alert only when the user says they are unwell)
+  const sickDay = sickDayMedicines(medications);
+  if (sickDay.length) {
+    audit.push({
+      stage: "rule",
+      text: `Sick-day list (${SICK_DAY_SOURCE}): ${sickDay.map((i) => `${i.med.rawName} [${i.letter}]`).join(", ")}${
+        ctx.sickDay ? " → patient unwell → major alert" : " → shown as guidance"
+      }`,
+      ok: !ctx.sickDay,
+    });
+    if (ctx.sickDay) alerts.push(sickDayAlert(sickDay));
+  }
+
   const unverified = biomarkers.filter((b) => b.status === "unverified");
   if (unverified.length) {
     alerts.push({
@@ -182,6 +196,7 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
     unmatched,
     medications,
     alerts,
+    sickDay,
     risk,
     audit,
   };
