@@ -7,6 +7,9 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  childNote:
+    "Child under 18: ShifaClear's built-in ranges are for adults, so each result is checked against the lab's own age-specific range. Results without a printed range are shown but not judged. Your child's doctor interprets them.",
+  childRange: "Checked with the lab's range for this age",
   familyTitle: "My family",
   familyIntro: "Reports are saved on this device only. Each new report is compared with the person's previous one.",
   saveToFamily: "Save to family",
@@ -163,6 +166,9 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  childNote:
+    "طفل دون 18 عاماً: النطاقات المدمجة في شفاء كلير مخصصة للبالغين، لذلك تُقارن كل نتيجة بنطاق المختبر الخاص بهذا العمر. النتائج التي لا يُطبع لها نطاق تُعرض دون تقييم، ويفسرها طبيب طفلك.",
+  childRange: "قُورنت بنطاق المختبر لهذا العمر",
   familyTitle: "عائلتي",
   familyIntro: "تُحفظ التقارير على هذا الجهاز فقط. يُقارن كل تقرير جديد بالتقرير السابق لنفس الشخص.",
   saveToFamily: "احفظ للعائلة",

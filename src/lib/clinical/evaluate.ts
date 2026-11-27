@@ -1,5 +1,5 @@
 // Biomarker matching, unit normalisation, range lookup, eGFR and trends.
-import { BIOMARKERS, BIOMARKER_BY_ID } from "./biomarkers";
+import { BIOMARKERS, BIOMARKER_BY_ID, CHILD_CRITICAL } from "./biomarkers";
 import type {
   AuditStep,
   Band,
@@ -59,6 +59,16 @@ export function matchBiomarker(rawName: string): BiomarkerDef | null {
     }
   }
   return null;
+}
+
+/** Like matchBiomarker, but "Neutrophils" printed in % is the percentage test, not the count. */
+export function matchBiomarkerWithUnit(rawName: string, rawUnit: string): BiomarkerDef | null {
+  const def = matchBiomarker(rawName);
+  if (def && normUnit(rawUnit) === "%" && def.siUnit !== "%") {
+    const pct = BIOMARKER_BY_ID.get(`${def.id}_pct`);
+    if (pct) return pct;
+  }
+  return def;
 }
 
 // ---------- units ----------
@@ -204,6 +214,8 @@ export function evaluateBiomarker(
     return { ...base, si: c.si, us: fromSI(def, c.si, "US"), status: "unverified", gaugePercent: null };
   }
 
+  if (ctx.age < 18) return evaluateChild(def, raw, c.si, audit);
+
   const status = statusFor(bands, c.si);
   audit.push({
     stage: "range",
@@ -257,4 +269,53 @@ export function compareLabRange(
     ok: agrees,
   });
   return { text: refRange, loSI, hiSI, labSays, agrees };
+}
+
+// ---------- children ----------
+
+/**
+ * Children's normal values change with age, and ShifaClear's built-in ranges are for adults.
+ * So for anyone under 18 the status comes from the lab's own printed (age-specific) range.
+ * Without a printed range the result is shown but not judged. A few critical values still apply.
+ */
+function evaluateChild(def: BiomarkerDef, raw: RawBiomarker, si: number, audit: AuditStep[]): EvaluatedBiomarker {
+  const base = { def, rawName: raw.name, rawValue: raw.value, rawUnit: raw.unit, si, us: fromSI(def, si, "US") };
+  const crit = CHILD_CRITICAL[def.id];
+  const parsed = raw.refRange ? parseRefRange(raw.refRange) : null;
+  const lo = parsed?.lo != null ? toSI(def, parsed.lo, raw.unit, raw.name).si : null;
+  const hi = parsed?.hi != null ? toSI(def, parsed.hi, raw.unit, raw.name).si : null;
+  const usable = parsed && !(parsed.lo != null && lo === null) && !(parsed.hi != null && hi === null);
+
+  const bands: Band[] = [];
+  if (crit?.low !== undefined) bands.push({ status: "critical_low", max: crit.low });
+  if (lo !== null) bands.push({ status: "low", max: lo });
+  if (hi !== null) bands.push({ status: "normal", max: hi, incl: true }, { status: "high" });
+  else bands.push({ status: "normal" });
+
+  if (crit?.low !== undefined && si < crit.low) {
+    audit.push({ stage: "range", text: `${def.label.en} (child): ${round(si, 3)} ${def.siUnit} < critical ${crit.low} → CRITICAL_LOW (child critical table)`, ok: false });
+    return { ...base, status: "critical_low", bands, gaugePercent: gaugePercent(def, si), childRange: true };
+  }
+  if (!usable) {
+    audit.push({
+      stage: "range",
+      text: `${def.label.en} (child): no usable lab range printed${raw.refRange ? ` ("${raw.refRange}")` : ""} → NOT judged (adult ranges are not applied to children)`,
+      ok: false,
+    });
+    return { ...base, status: "unverified", bands, gaugePercent: null, childRange: true };
+  }
+  const status = lo !== null && si < lo ? "low" : hi !== null && si > hi ? "high" : "normal";
+  audit.push({
+    stage: "range",
+    text: `${def.label.en} (child): ${round(si, 3)} ${def.siUnit} vs lab range "${raw.refRange}" (${lo ?? "–"}…${hi ?? "–"} ${def.siUnit}) → ${status.toUpperCase()}`,
+    ok: true,
+  });
+  return {
+    ...base,
+    status,
+    bands,
+    gaugePercent: gaugePercent(def, si),
+    childRange: true,
+    labRange: { text: raw.refRange!, loSI: lo, hiSI: hi, labSays: status, agrees: true },
+  };
 }

@@ -27,7 +27,9 @@ export const ExtractionSchema = z.object({
   documentType: z.enum(["lab_report", "prescription", "mixed"]),
   reportDate: z.string().describe("Report/collection date as YYYY-MM-DD if printed, else empty"),
   labName: z.string().describe("Lab, clinic or hospital name if printed, else empty"),
-  patientAge: z.number().describe("Patient age in years if printed (or from date of birth and report date), else 0"),
+  patientAge: z
+    .number()
+    .describe("Patient age in whole years if printed (or from date of birth and report date); 0 for babies under 1 year; -1 if not printed"),
   patientSex: z.enum(["male", "female", "unknown"]),
   biomarkers: z.array(ExtractedResult).describe("Current results"),
   priorDate: z.string().describe("Date of previous results as YYYY-MM-DD if printed, else empty"),
@@ -51,7 +53,7 @@ Rules:
 - Set uncertain=true whenever a value is blurry, handwritten, partly hidden, or you are unsure which unit or column it belongs to.
 - sourceText is the exact line you read, so a person can check it.
 - Never add tests or medicines that are not printed. An empty list is better than a guess.
-- Patient age and sex only if printed. If only the date of birth is printed, give the age on the report date.
+- Patient age and sex only if printed (age -1 if not printed). If only the date of birth is printed, give the age in whole years on the report date (0 for babies under 1 year).
 - Reports may be in English, Arabic or both. Copy names in English when both are printed.
 - If the image is not a lab report or prescription, or is unreadable, set readable=false and explain in problem.`;
 
@@ -78,7 +80,7 @@ export function extractionToDocument(x: Extraction): {
     labMeta: x.biomarkers.map(({ uncertain, sourceText }) => ({ uncertain, sourceText })),
     medMeta: x.medications.map(({ uncertain, sourceText }) => ({ uncertain, sourceText })),
     context: {
-      ...(x.patientAge >= 18 && x.patientAge <= 110 ? { age: Math.round(x.patientAge) } : {}),
+      ...(x.patientAge >= 0 && x.patientAge <= 110 ? { age: Math.floor(x.patientAge) } : {}),
       ...(x.patientSex !== "unknown" ? { sex: x.patientSex } : {}),
     },
   };

@@ -1,6 +1,6 @@
 // Orchestrates the deterministic pipeline: raw document -> verified clinical report.
 import { BIOMARKER_BY_ID } from "./biomarkers";
-import { ckdEpi2021, compareLabRange, evaluateBiomarker, gaugePercent, matchBiomarker, round, statusFor, toSI, trendOf, bandsFor } from "./evaluate";
+import { ckdEpi2021, compareLabRange, evaluateBiomarker, gaugePercent, matchBiomarkerWithUnit, round, statusFor, toSI, trendOf, bandsFor } from "./evaluate";
 import { evaluateMedication } from "./medications";
 import { panicAlerts, runRules } from "./rules";
 import { SICK_DAY_SOURCE, sickDayAlert, sickDayMedicines } from "./sickday";
@@ -34,8 +34,13 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
   // 1. Match and evaluate each printed result
   const biomarkers: EvaluatedBiomarker[] = [];
   const unmatched: UnmatchedBiomarker[] = [];
+  if (ctx.age < 18)
+    audit.push({
+      stage: "input",
+      text: "Child (<18 y): adult reference ranges are NOT used. Each result is judged against the lab's own printed range; results without one are shown but not judged.",
+    });
   for (const raw of doc.biomarkers) {
-    const def = matchBiomarker(raw.name);
+    const def = matchBiomarkerWithUnit(raw.name, raw.unit);
     if (!def) {
       unmatched.push({ rawName: raw.name, rawValue: raw.value, rawUnit: raw.unit });
       audit.push({ stage: "match", text: `"${raw.name}" not recognised → shown to the user but not interpreted`, ok: false });
@@ -47,14 +52,16 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
     }
     audit.push({ stage: "match", text: `"${raw.name}" → ${def.label.en} (LOINC ${def.loinc})` });
     const evaluated = evaluateBiomarker(def, raw, ctx, audit);
-    if (raw.refRange?.trim()) evaluated.labRange = compareLabRange(evaluated, raw.refRange, raw.name, audit);
+    if (raw.refRange?.trim() && !evaluated.childRange) evaluated.labRange = compareLabRange(evaluated, raw.refRange, raw.name, audit);
     biomarkers.push(evaluated);
   }
 
   // 2. Derive eGFR from creatinine when the report doesn't print it
   const cr = biomarkers.find((b) => b.def.id === "creatinine" && b.si !== null);
   const printedEgfr = biomarkers.find((b) => b.def.id === "egfr");
-  if (cr && cr.si !== null) {
+  if (cr && cr.si !== null && ctx.age < 18) {
+    audit.push({ stage: "derive", text: "eGFR not calculated: CKD-EPI 2021 is only valid for adults (children need a height-based formula)." });
+  } else if (cr && cr.si !== null) {
     // Labs report eGFR as a whole number; round before any rule uses it so the
     // number on screen and the threshold check always agree.
     const egfr = Math.round(ckdEpi2021(cr.si, ctx.age, ctx.sex));
@@ -90,7 +97,7 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
   let priorCreatinine: { si: number; daysBefore: number | null } | undefined;
   const gap = daysBetween(doc.reportDate, doc.priorDate);
   for (const raw of doc.priorBiomarkers) {
-    const def = matchBiomarker(raw.name);
+    const def = matchBiomarkerWithUnit(raw.name, raw.unit);
     const current = def && biomarkers.find((b) => b.def.id === def.id);
     if (!def || !current || current.si === null) continue;
     const c = toSI(def, raw.value, raw.unit, raw.name);
@@ -174,7 +181,8 @@ export function evaluateDocument(doc: RawDocument, ctx: PatientContext): Clinica
     if (ctx.sickDay) alerts.push(sickDayAlert(sickDay));
   }
 
-  const unverified = biomarkers.filter((b) => b.status === "unverified");
+  // Unknown unit or implausible value (not: a child's result that simply has no printed range)
+  const unverified = biomarkers.filter((b) => b.status === "unverified" && !b.childRange);
   if (unverified.length) {
     alerts.push({
       id: "needs_review",

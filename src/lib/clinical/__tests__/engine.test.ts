@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BIOMARKER_BY_ID } from "../biomarkers";
+import { BIOMARKER_BY_ID, BIOMARKERS } from "../biomarkers";
 import { evaluateDocument } from "../engine";
-import { ckdEpi2021, formatValue, matchBiomarker, parseRefRange, toSI } from "../evaluate";
+import { ckdEpi2021, formatValue, matchBiomarker, matchBiomarkerWithUnit, normName, parseRefRange, toSI } from "../evaluate";
 import { evaluateMedication, matchDrug, parseDirections } from "../medications";
 import type { PatientContext, RawDocument } from "../types";
 import { DEMO_CASES } from "@/lib/demo/cases";
@@ -399,5 +399,101 @@ describe("family history", () => {
   it("keeps a printed previous column instead of overriding it", () => {
     const q = { ...p, reports: [report("old", "2026-05-01", 4.2), report("new", "2026-11-01", 5.6, [{ name: "K", value: 5.0, unit: "mmol/L" }])] };
     expect(docFor(q, "new")!.comparedWith).toBeUndefined();
+  });
+});
+
+describe("extended panel: full blood count, iron, chemistry", () => {
+  it("every alias points to exactly one test", () => {
+    const seen = new Map<string, string>();
+    for (const b of BIOMARKERS)
+      for (const a of b.aliases) {
+        const k = normName(a);
+        expect(seen.get(k) ?? b.id, `alias "${a}" used by ${seen.get(k)} and ${b.id}`).toBe(b.id);
+        seen.set(k, b.id);
+      }
+  });
+
+  it.each([
+    ["RBC", "10^12/L", "rbc"],
+    ["HEMATOCRIT", "%", "hematocrit"],
+    ["MCV", "fL", "mcv"],
+    ["MCH", "pg", "mch"],
+    ["MCHC", "g/dL", "mchc"],
+    ["RDW", "%", "rdw"],
+    ["Neutrophils", "10^9/L", "neutrophils"],
+    ["Neutrophils %", "%", "neutrophils_pct"],
+    ["Neutrophils", "%", "neutrophils_pct"],
+    ["Lymphocytes", "10^9/L", "lymphocytes"],
+    ["Lymphocytes %", "%", "lymphocytes_pct"],
+    ["Monocytes %", "%", "monocytes_pct"],
+    ["Eosinophils", "10^9/L", "eosinophils"],
+    ["Basophils %", "%", "basophils_pct"],
+    ["Ferritin", "ng/mL", "ferritin"],
+    ["Vitamin B12", "pg/mL", "vitamin_b12"],
+    ["CRP", "mg/L", "crp"],
+    ["Free T4", "pmol/L", "free_t4"],
+  ])("%s (%s) → %s", (name, unit, id) => expect(matchBiomarkerWithUnit(name, unit)?.id).toBe(id));
+
+  it.each([
+    ["hematocrit", 35.1, "%", 0.351],
+    ["mchc", 33.6, "g/dL", 336],
+    ["rbc", 4.5, "10^12/L", 4.5],
+    ["rbc", 4.5, "10^6/uL", 4.5],
+    ["ferritin", 20, "ng/mL", 20],
+    ["iron", 56, "µg/dL", 10.03],
+    ["vitamin_b12", 271, "pg/mL", 200],
+    ["uric_acid", 6, "mg/dL", 356.9],
+    ["free_t4", 1.2, "ng/dL", 15.44],
+  ])("%s %d %s → %d SI", (id, v, unit, si) => expect(toSI(def(id), v, unit).si!).toBeCloseTo(si, 1));
+
+  it("a whole adult blood count is recognised (nothing left unmatched)", () => {
+    const names: [string, number, string][] = [
+      ["RBC", 4.6, "10^12/L"], ["Hemoglobin", 13.1, "g/dL"], ["Hematocrit", 39.5, "%"], ["MCV", 86, "fL"],
+      ["MCH", 28.5, "pg"], ["MCHC", 33.2, "g/dL"], ["RDW", 13.1, "%"], ["WBC", 6.2, "10^9/L"], ["Platelets", 250, "10^9/L"],
+      ["Neutrophils", 3.4, "10^9/L"], ["Lymphocytes", 2.1, "10^9/L"], ["Monocytes", 0.5, "10^9/L"], ["Eosinophils", 0.15, "10^9/L"],
+      ["Basophils", 0.03, "10^9/L"], ["Neutrophils %", 55, "%"], ["Lymphocytes %", 34, "%"], ["Monocytes %", 8, "%"],
+      ["Eosinophils %", 2.4, "%"], ["Basophils %", 0.5, "%"],
+    ];
+    const r = evaluateDocument(doc({ biomarkers: names.map(([name, value, unit]) => ({ name, value, unit })) }), female);
+    expect(r.unmatched).toEqual([]);
+    expect(r.biomarkers.filter((b) => b.status !== "normal").map((b) => b.def.id)).toEqual([]);
+  });
+
+  it("severe neutropenia is a critical value", () => {
+    expect(ids(doc({ biomarkers: [{ name: "ANC", value: 0.3, unit: "10^9/L" }] }))).toContain("panic_neutrophils");
+  });
+});
+
+describe("children (<18): lab's own range, never adult ranges", () => {
+  const child = { age: 2, sex: "female" } as const;
+  const hb = (value: number, refRange?: string) => doc({ biomarkers: [{ name: "Hemoglobin", value, unit: "g/dL", ...(refRange ? { refRange } : {}) }] });
+
+  it("uses the printed child range (11.5 g/dL is normal for a toddler, low for an adult woman)", () => {
+    const kid = evaluateDocument(hb(11.5, "10.5 - 13.5"), child).biomarkers[0];
+    expect(kid.status).toBe("normal");
+    expect(kid.childRange).toBe(true);
+    expect(evaluateDocument(hb(11.5, "10.5 - 13.5"), female).biomarkers[0].status).toBe("low");
+  });
+
+  it("flags low and high against the printed range, after unit conversion", () => {
+    expect(evaluateDocument(hb(9.8, "10.5 - 13.5"), child).biomarkers[0].status).toBe("low");
+    expect(evaluateDocument(doc({ biomarkers: [{ name: "Hb", value: 98, unit: "g/L", refRange: "105 - 135" }] }), child).biomarkers[0].status).toBe("low");
+  });
+
+  it("without a printed range: shown, not judged, and no 'reading error' alert", () => {
+    const r = evaluateDocument(hb(11.5), child);
+    expect(r.biomarkers[0].status).toBe("unverified");
+    expect(r.alerts).toHaveLength(0);
+  });
+
+  it("child critical values still apply", () => {
+    const r = evaluateDocument(hb(6.2, "10.5 - 13.5"), child);
+    expect(r.biomarkers[0].status).toBe("critical_low");
+    expect(r.risk).toBe("urgent");
+  });
+
+  it("no adult eGFR for children", () => {
+    const r = evaluateDocument(doc({ biomarkers: [{ name: "Creatinine", value: 30, unit: "µmol/L", refRange: "15 - 37" }] }), child);
+    expect(r.biomarkers.some((b) => b.def.id === "egfr")).toBe(false);
   });
 });

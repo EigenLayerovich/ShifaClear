@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSettings } from "@/components/Settings";
-import { formatValue, fromSI, normalRange, normUnit, unitOf } from "@/lib/clinical/evaluate";
+import { formatValue, fromSI, normalRange, unitOf } from "@/lib/clinical/evaluate";
 import type { EvaluatedBiomarker, OrganSystem, UnmatchedBiomarker } from "@/lib/clinical/types";
 import { statusTone, toneBar, toneSoft, toneText } from "./tone";
 
@@ -44,7 +44,9 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
   const fmt = (si: number) => formatValue(b.def, si, units);
   const normal =
     nLo !== null && nHi !== null ? `${fmt(nLo)}–${fmt(nHi)}` : nHi !== null ? `${b.bands.find((x) => x.status === "normal")?.incl ? "≤" : "<"} ${fmt(nHi)}` : nLo !== null ? `≥ ${fmt(nLo)}` : "";
-  const converted = !b.derived && normUnit(b.rawUnit) !== normUnit(unit);
+  // Show the printed value only when the number on screen differs from it (real conversion),
+  // not when the same unit is merely spelled differently ("10^9/L" vs "×10⁹/L").
+  const converted = !b.derived && b.si !== null && Math.abs(fromSI(b.def, b.si, units) - b.rawValue) > 1e-9;
 
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-surface p-4">
@@ -69,7 +71,15 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
       {b.status !== "unverified" && <Gauge b={b} />}
 
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-        {normal && (
+        {b.childRange && b.labRange && (
+          <span className="rounded-md bg-surface-2 px-2 py-0.5 text-muted">
+            {t.labRange}:{" "}
+            <span dir="ltr">
+              {b.labRange.text} {b.rawUnit}
+            </span>
+          </span>
+        )}
+        {normal && !b.childRange && (
           <span className="rounded-md bg-surface-2 px-2 py-0.5 text-muted">
             {t.normalRange}: <span dir="ltr">{normal}</span>
           </span>
@@ -83,7 +93,8 @@ function BiomarkerCard({ b }: { b: EvaluatedBiomarker }) {
           </span>
         )}
         {b.derived && <span className="rounded-md bg-accent-soft px-2 py-0.5 text-accent">{t.calculated}</span>}
-        {b.labRange && (
+        {b.childRange && b.labRange && <span className="rounded-md bg-accent-soft px-2 py-0.5 text-accent">{t.childRange}</span>}
+        {b.labRange && !b.childRange && (
           <span className={`rounded-md px-2 py-0.5 ${b.labRange.agrees ? "bg-surface-2 text-muted" : "bg-warn-soft text-warn"}`}>
             {t.labRange}:{" "}
             <span dir="ltr">

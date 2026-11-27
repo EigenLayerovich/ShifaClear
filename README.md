@@ -27,7 +27,8 @@ npm test
 
 | Feature | Where |
 |---|---|
-| Deterministic engine: 20 biomarkers, SI↔US, sex-specific ranges, critical values, plausibility checks, LOINC, CKD-EPI 2021 eGFR, trends | `src/lib/clinical/biomarkers.ts`, `evaluate.ts`, `engine.ts` |
+| Deterministic engine: 49 tests (full blood count with differentials, iron, B12, folate, CRP, kidney, liver, lipids, glucose, thyroid, vitamin D, electrolytes), SI↔US, sex-specific ranges, critical values, plausibility checks, LOINC, CKD-EPI 2021 eGFR (adults only), trends | `src/lib/clinical/biomarkers.ts`, `evaluate.ts`, `engine.ts` |
+| **Children (<18)**: adult ranges never applied; each result judged against the lab's printed age-specific range; a few child critical values (`CHILD_CRITICAL`) | `evaluate.ts` (`evaluateChild`), `biomarkers.ts` |
 | ~43 UAE brand → generic mappings, prescription shorthand parser (OD/BD/TDS/QID/HS/PRN/q8h/weekly, AC/PC) | `medications.ts` |
 | 11 safety rules + panic values → Call 998 | `rules.ts` |
 | **Live scan**: photo/PDF/text → AI copies values → **user confirms** (uncertain rows highlighted) → engine | `src/app/api/extract`, `src/lib/server/extract.ts`, `ScanPanel`, `ValuesEditor` |
@@ -40,7 +41,7 @@ npm test
 | **Extraction accuracy evaluation** with 4 sample reports and ground truth | `eval/`, `npm run eval:extract` |
 | English + Arabic (RTL), SI/US, large-text mode, read aloud, WhatsApp/copy summary, print, audit trail | `src/lib/i18n/ui.ts`, `Header`, `DoctorPrep`, `AuditDrawer` |
 
-84 automated tests cover conversions, ranges, every rule, Ramadan, sick-day, calendar, family history and the eval scorer.
+119 automated tests cover conversions, ranges, every rule, Ramadan, sick-day, calendar, family history and the eval scorer.
 
 ## Extraction accuracy (do this once you have a key)
 
@@ -66,7 +67,7 @@ values read exactly, invented values, and **silent errors** (wrong values the AI
 
 | File | Contains |
 |---|---|
-| `src/lib/clinical/biomarkers.ts` | Ranges, critical values ("plan default" = from your plan; confirm with a local lab list), conversions, patient text |
+| `src/lib/clinical/biomarkers.ts` | Ranges, critical values ("plan default" = from your plan; confirm with a local lab list), conversions, patient text, `CHILD_CRITICAL` (Hb <70 g/L, platelets <50, neutrophils <0.5) |
 | `src/lib/clinical/medications.ts` | Brand registry, drug classes, default timing, tips |
 | `src/lib/clinical/rules.ts` | Interaction rules, severities, wording, sources |
 | `src/lib/clinical/sickday.ts` | SADMANS groups and wording |

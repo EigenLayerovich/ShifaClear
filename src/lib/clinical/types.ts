@@ -110,6 +110,8 @@ export type EvaluatedBiomarker = {
   bands: Band[]; // the bands actually used (sex/age specific)
   gaugePercent: number | null;
   derived?: boolean; // calculated by the engine (e.g. eGFR), not printed on the report
+  /** Child: judged against the lab's own printed range, not ShifaClear's adult ranges. */
+  childRange?: boolean;
   prior?: { si: number; trend: "improving" | "worsening" | "stable" };
   /** The reference range printed by the lab, converted to SI and compared with ours. */
   labRange?: { text: string; loSI: number | null; hiSI: number | null; labSays: "low" | "normal" | "high"; agrees: boolean };

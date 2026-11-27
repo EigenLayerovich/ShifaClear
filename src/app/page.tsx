@@ -118,12 +118,12 @@ export default function Home() {
               {t.age}
               <input
                 type="number"
-                min={18}
+                min={0}
                 max={110}
                 value={ctx.age}
                 onChange={(e) => {
                   const age = Number(e.target.value);
-                  if (age >= 18 && age <= 110) setCtx({ ...ctx, age });
+                  if (Number.isInteger(age) && age >= 0 && age <= 110) setCtx({ ...ctx, age });
                 }}
                 className="h-10 w-20 rounded-lg border border-line bg-surface px-2 tabular-nums"
               />
@@ -230,6 +230,7 @@ export default function Home() {
       {!pending && (
         <>
           <RiskBanner risk={report.risk} />
+          {report.context.age < 18 && <p className="rounded-xl border border-accent bg-accent-soft px-4 py-3 text-sm text-accent">{t.childNote}</p>}
           <div className="no-print flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
             <span dir="ltr">
               {report.labName} {report.reportDate && `· ${report.reportDate}`}
