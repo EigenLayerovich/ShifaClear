@@ -2,8 +2,8 @@
 // The AI only copies; the browser shows the values for the user to confirm, and only then
 // does the deterministic engine evaluate them.
 import { z } from "zod";
-import { EXTRACTION_SYSTEM, ExtractionSchema } from "@/lib/clinical/extraction";
-import { generateJSON, toErrorResponse } from "@/lib/server/claude";
+import { toErrorResponse } from "@/lib/server/claude";
+import { extractReport } from "@/lib/server/extract";
 
 // ~3 MB of base64. Vercel rejects request bodies above 4.5 MB; the browser downsizes photos first.
 const MAX_B64 = 4_000_000;
@@ -30,18 +30,8 @@ export async function POST(request: Request) {
       { status: tooBig ? 413 : 400 },
     );
   }
-  const { image, pdf, text } = parsed.data;
   try {
-    const result = await generateJSON(ExtractionSchema, {
-      system: EXTRACTION_SYSTEM,
-      images: image ? [image] : undefined,
-      pdfs: pdf ? [pdf] : undefined,
-      prompt: text?.trim()
-        ? `Copy the values from this report text:\n\n<report>\n${text}\n</report>`
-        : "Copy the values from this document.",
-      effort: "medium",
-    });
-    return Response.json(result);
+    return Response.json(await extractReport(parsed.data));
   } catch (err) {
     return toErrorResponse(err);
   }

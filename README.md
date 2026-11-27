@@ -1,7 +1,7 @@
 # ShifaClear
 
 Multilingual lab-result and medicine explainer for the KUEC Vibe Coding Hackathon (Health & Wellbeing track).
-AI reads and explains. **A deterministic clinical engine decides every number, range and alert.**
+**AI reads. A deterministic, clinician-written engine decides every number, range and alert.**
 
 ## Run
 
@@ -10,46 +10,67 @@ npm install
 ```
 
 ```bash
-npm run dev
+cp .env.example .env.local
 ```
 
-Open http://localhost:3000. The three demo cases work with no API key and no internet.
+Add your `ANTHROPIC_API_KEY` to `.env.local`. It's only needed for live scanning; the demo cases work without it.
+
+```bash
+npm run dev
+```
 
 ```bash
 npm test
 ```
 
-## What's built (day 1)
+## Features
 
-- **Clinical engine** (`src/lib/clinical/`, no AI, unit-tested):
-  - 20 biomarkers with SI↔US conversion, sex-specific ranges, borderline zones, critical values, plausibility checks and LOINC codes
-  - eGFR calculated with CKD-EPI 2021 (race-free) when the report doesn't print it
-  - trends against prior results (improving / worsening / stable)
-  - ~37 UAE brand → generic mappings, prescription shorthand parser (OD/BD/TDS/QID/HS/PRN/q8h/weekly, AC/PC)
-  - 11 safety rules: triple whammy, ACEi/ARB + NSAID, dual RAAS, levothyroxine + calcium/iron, statin + clarithromycin,
-    antithrombotic + NSAID, duplicate ingredient/class, metformin + eGFR, NSAID + low eGFR, drug + high potassium,
-    acute creatinine rise (KDIGO), plus panic values → "Call 998"
-  - full audit trail of every step
-- **UI**: 3 demo cases, editable patient age/sex, editable values ("what if K⁺ were 5.4?"), risk banner,
-  alert cards with sources, biomarker gauges, 4-slot medicine timetable, doctor questions, read-aloud,
-  copy/WhatsApp summary, print, audit drawer. English + Arabic (RTL), SI/US units, elder (large text) mode.
+| Feature | Where |
+|---|---|
+| Deterministic engine: 20 biomarkers, SI↔US, sex-specific ranges, critical values, plausibility checks, LOINC, CKD-EPI 2021 eGFR, trends | `src/lib/clinical/biomarkers.ts`, `evaluate.ts`, `engine.ts` |
+| ~43 UAE brand → generic mappings, prescription shorthand parser (OD/BD/TDS/QID/HS/PRN/q8h/weekly, AC/PC) | `medications.ts` |
+| 11 safety rules + panic values → Call 998 | `rules.ts` |
+| **Live scan**: photo/PDF/text → AI copies values → **user confirms** (uncertain rows highlighted) → engine | `src/app/api/extract`, `src/lib/server/extract.ts`, `ScanPanel`, `ValuesEditor` |
+| **Sick-day card** (SADMANS) + "unwell now" switch | `sickday.ts`, `SickDayCard` |
+| **Ramadan mode**: suhoor/iftar/night timetable, IDF-DAR 2021 fasting alerts, break-the-fast rules, levothyroxine–calcium separation | `ramadan.ts` |
+| **Lab's own reference range** parsed, converted, compared; disagreement shown | `evaluate.ts` (`parseRefRange`, `compareLabRange`) |
+| **Clinician view** + copy for clinical notes | `ClinicianView` |
+| **Calendar reminders** (.ics), Ramadan-aware | `src/lib/ics.ts`, `CalendarExport` |
+| **Family profiles**: report history on the device; each new report is compared with the person's previous one | `src/lib/family.ts`, `Family.tsx` |
+| **Extraction accuracy evaluation** with 4 sample reports and ground truth | `eval/`, `npm run eval:extract` |
+| English + Arabic (RTL), SI/US, large-text mode, read aloud, WhatsApp/copy summary, print, audit trail | `src/lib/i18n/ui.ts`, `Header`, `DoctorPrep`, `AuditDrawer` |
+
+84 automated tests cover conversions, ranges, every rule, Ramadan, sick-day, calendar, family history and the eval scorer.
+
+## Extraction accuracy (do this once you have a key)
+
+```bash
+npm run eval:extract
+```
+
+This sends the 4 sample reports in `public/samples/` (clean report, report with previous column and mixed units,
+prescription, tilted/blurred bilingual "photo") through the same extraction the app uses, and writes `eval/RESULTS.md`:
+values read exactly, invented values, and **silent errors** (wrong values the AI didn't flag). Put the numbers on a slide.
+`EVAL_REPEATS=3 npm run eval:extract` runs each sample three times. Regenerate the samples with `node scripts/make-samples.mjs`.
+
+## Stage demo (about 3 minutes)
+
+1. **Case 3 (critical)**: urgent banner, Call 998, sick-day card. Open **How we checked this**: "no AI decided any of this".
+2. **Check & edit values**: change K⁺ 6.3 → 5.4 and the urgent banner disappears. The rules are live, not scripted.
+3. **Live scan**: photograph the printed `public/samples/lab-critical.png` with your phone, confirm the values, same result.
+4. **Case 2 (grandmother)**: switch to العربية, turn on large text and Ramadan: thyroid tablet at suhoor, calcium moved to night.
+5. **Clinician** view, then **Save to family**: the next report is compared automatically.
+6. Close with the accuracy table from `eval/RESULTS.md`.
 
 ## Clinician review needed
 
-All clinical content is in three files. Every threshold carries its source string.
-
 | File | Contains |
 |---|---|
-| `src/lib/clinical/biomarkers.ts` | Ranges, critical values ("plan default" = from your plan, confirm with a local lab list), conversions, patient text |
+| `src/lib/clinical/biomarkers.ts` | Ranges, critical values ("plan default" = from your plan; confirm with a local lab list), conversions, patient text |
 | `src/lib/clinical/medications.ts` | Brand registry, drug classes, default timing, tips |
-| `src/lib/clinical/rules.ts` | Interaction rules, severities, patient wording, sources |
+| `src/lib/clinical/rules.ts` | Interaction rules, severities, wording, sources |
+| `src/lib/clinical/sickday.ts` | SADMANS groups and wording |
+| `src/lib/clinical/ramadan.ts` | Ramadan timing per class, fasting alerts, break-the-fast thresholds |
 
-After any change: `npm test`.
-
-## Next (day 2)
-
-1. Live scan: `POST /api/extract` (photo/PDF/text → `RawDocumentSchema` via `generateJSON`) → show in `ValuesEditor` to confirm → engine.
-2. AI explanation in the chosen language, given only the engine's verified output.
-3. More languages (Urdu, Hindi, Tagalog).
-
+Arabic text in `src/lib/i18n/ui.ts` and the `ar:` fields needs a native speaker's proofread.
 The AI layer is `src/lib/server/claude.ts` (Claude). To use Gemini instead, replace that one file.
