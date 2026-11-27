@@ -258,6 +258,24 @@ describe("demo cases", () => {
     expect(r.risk).toBe("urgent");
   });
 
+  it("case 4 (child): judged with the lab's age ranges, not adult ones", () => {
+    const c = DEMO_CASES.find((x) => x.id === "child")!;
+    const kid = evaluateDocument(c.doc, c.context);
+    const st = (r: typeof kid, id: string) => r.biomarkers.find((b) => b.def.id === id)!.status;
+    expect(kid.unmatched).toEqual([]);
+    expect(kid.biomarkers.every((b) => b.childRange)).toBe(true);
+    for (const id of ["hemoglobin", "hematocrit", "mcv", "mch", "ferritin"]) expect(st(kid, id)).toBe("low");
+    expect(st(kid, "rdw")).toBe("high");
+    expect(kid.biomarkers.some((b) => b.def.id === "egfr")).toBe(false);
+    expect(kid.risk).toBe("attention");
+    // The same values on adult ranges would wrongly flag these as high:
+    const adult = evaluateDocument(c.doc, { age: 30, sex: "female" });
+    for (const id of ["platelets", "lymphocytes", "alp", "phosphate"]) {
+      expect(st(kid, id)).toBe("normal");
+      expect(st(adult, id)).toBe("high");
+    }
+  });
+
   it("is deterministic", () => {
     expect(JSON.stringify(run("critical"))).toBe(JSON.stringify(run("critical")));
   });

@@ -7,6 +7,8 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  questionFallbackChild: (label: string, status: string) =>
+    `My child's ${label} is ${status.toLowerCase()}. What does it mean for them, and when should it be rechecked?`,
   childNote:
     "Child under 18: ShifaClear's built-in ranges are for adults, so each result is checked against the lab's own age-specific range. Results without a printed range are shown but not judged. Your child's doctor interprets them.",
   childRange: "Checked with the lab's range for this age",
@@ -166,6 +168,7 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  questionFallbackChild: (label: string, status: string) => `نتيجة ${label} لدى طفلي «${status}». ماذا يعني ذلك، ومتى يجب إعادة الفحص؟`,
   childNote:
     "طفل دون 18 عاماً: النطاقات المدمجة في شفاء كلير مخصصة للبالغين، لذلك تُقارن كل نتيجة بنطاق المختبر الخاص بهذا العمر. النتائج التي لا يُطبع لها نطاق تُعرض دون تقييم، ويفسرها طبيب طفلك.",
   childRange: "قُورنت بنطاق المختبر لهذا العمر",

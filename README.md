@@ -60,8 +60,9 @@ values read exactly, invented values, and **silent errors** (wrong values the AI
 2. **Check & edit values**: change K⁺ 6.3 → 5.4 and the urgent banner disappears. The rules are live, not scripted.
 3. **Live scan**: photograph the printed `public/samples/lab-critical.png` with your phone, confirm the values, same result.
 4. **Case 2 (grandmother)**: switch to العربية, turn on large text and Ramadan: thyroid tablet at suhoor, calcium moved to night.
-5. **Clinician** view, then **Save to family**: the next report is compared automatically.
-6. Close with the accuracy table from `eval/RESULTS.md`.
+5. **Case 4 (toddler)**: child mode. Platelets, lymphocytes, ALP and phosphate are normal for her age; change her age to 30 and watch them turn "High". Adult ranges would mislabel a child.
+6. **Clinician** view, then **Save to family**: the next report is compared automatically.
+7. Close with the accuracy table from `eval/RESULTS.md`.
 
 ## Clinician review needed
 

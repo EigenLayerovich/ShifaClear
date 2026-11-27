@@ -13,7 +13,8 @@ export function doctorQuestions(r: ClinicalReport, lang: Lang, t: UIStrings): st
   const qs = r.alerts.map((a) => a.question[lang]);
   for (const b of r.biomarkers) {
     if (b.status !== "normal" && b.status !== "unverified" && !r.alerts.some((a) => a.involves.includes(b.def.id))) {
-      qs.push(t.questionFallback(b.def.label[lang], t.status[b.status]));
+      const ask = r.context.age < 18 ? t.questionFallbackChild : t.questionFallback;
+      qs.push(ask(b.def.label[lang], t.status[b.status]));
     }
   }
   if (!qs.length) qs.push(t.questionGeneric);
