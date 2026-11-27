@@ -7,6 +7,8 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  patientView: "Patient",
+  clinicianView: "Clinician",
   labDisagree: (lab: string, ours: string) =>
     `Your lab calls this result “${lab}”, ShifaClear's range says “${ours}”. Ranges differ between labs and test methods: ask your doctor which applies to you.`,
   ramadanSlot: { suhoor: "Suhoor (before dawn)", iftar: "Iftar (sunset)", night: "Night (after Taraweeh)" },
@@ -140,6 +142,8 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  patientView: "المريض",
+  clinicianView: "الطبيب",
   labDisagree: (lab: string, ours: string) =>
     `يعتبر مختبرك هذه النتيجة «${lab}»، بينما يعتبرها نطاق شفاء كلير «${ours}». تختلف النطاقات بين المختبرات وطرق الفحص، لذا اسأل طبيبك أيهما ينطبق عليك.`,
   ramadanSlot: { suhoor: "السحور (قبل الفجر)", iftar: "الإفطار (المغرب)", night: "الليل (بعد التراويح)" },

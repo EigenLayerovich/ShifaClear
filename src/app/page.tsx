@@ -5,6 +5,7 @@ import { Card } from "@/components/ui";
 import { useSettings } from "@/components/Settings";
 import { AlertList, RiskBanner } from "@/components/clinical/AlertList";
 import { AuditDrawer } from "@/components/clinical/AuditDrawer";
+import { ClinicianView } from "@/components/clinical/ClinicianView";
 import { BiomarkerDashboard } from "@/components/clinical/Biomarkers";
 import { DoctorPrep } from "@/components/clinical/DoctorPrep";
 import { MedicationTimetable } from "@/components/clinical/Medications";
@@ -24,6 +25,7 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<ScanResult | null>(null); // scanned, awaiting confirmation
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [view, setView] = useState<"patient" | "clinician">("patient");
 
   // The whole clinical evaluation is synchronous, deterministic and runs in the browser.
   const report = useMemo(() => evaluateDocument(doc, ctx), [doc, ctx]);
@@ -202,27 +204,51 @@ export default function Home() {
             <span dir="ltr">
               {report.labName} {report.reportDate && `· ${report.reportDate}`}
             </span>
-            <AuditDrawer steps={report.audit} />
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="radiogroup" aria-label="View" className="flex rounded-xl border border-line bg-surface p-0.5">
+                {(
+                  [
+                    ["patient", t.patientView],
+                    ["clinician", t.clinicianView],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="radio"
+                    aria-checked={view === id}
+                    onClick={() => setView(id)}
+                    className={`rounded-lg px-3 py-1.5 font-medium ${view === id ? "bg-primary text-primary-fg" : "text-muted hover:text-text"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <AuditDrawer steps={report.audit} />
+            </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="flex min-w-0 flex-col gap-8">
-              {report.alerts.length > 0 && (
-                <div className="lg:hidden">
+          {view === "clinician" ? (
+            <ClinicianView report={report} />
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col gap-8">
+                {report.alerts.length > 0 && (
+                  <div className="lg:hidden">
+                    <AlertList alerts={report.alerts} />
+                  </div>
+                )}
+                <BiomarkerDashboard items={report.biomarkers} unmatched={report.unmatched} />
+                <MedicationTimetable meds={report.medications} fasting={!!report.context.ramadan} />
+              </div>
+              <aside className="flex min-w-0 flex-col gap-6">
+                <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>
                   <AlertList alerts={report.alerts} />
                 </div>
-              )}
-              <BiomarkerDashboard items={report.biomarkers} unmatched={report.unmatched} />
-              <MedicationTimetable meds={report.medications} fasting={!!report.context.ramadan} />
+                <SickDayCard report={report} />
+                <DoctorPrep report={report} />
+              </aside>
             </div>
-            <aside className="flex min-w-0 flex-col gap-6">
-              <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>
-                <AlertList alerts={report.alerts} />
-              </div>
-              <SickDayCard report={report} />
-              <DoctorPrep report={report} />
-            </aside>
-          </div>
+          )}
           {skipped.length > 0 && (
             <div className="rounded-2xl border border-dashed border-line p-4 text-sm">
               <p className="font-medium text-muted">{t.skippedTitle}</p>
