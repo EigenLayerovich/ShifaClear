@@ -29,6 +29,7 @@ export const RawBiomarkerSchema = z.object({
   name: z.string().describe("Test name exactly as printed, e.g. 'FBS', 'Potassium', 'HbA1c'"),
   value: z.number().describe("Numeric result as printed"),
   unit: z.string().describe("Unit exactly as printed, e.g. 'mmol/L', 'mg/dL', '%'. Empty string if none"),
+  refRange: z.string().optional().describe("Reference range as printed by the lab, e.g. '3.5 - 5.1'"),
 });
 export type RawBiomarker = z.infer<typeof RawBiomarkerSchema>;
 

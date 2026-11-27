@@ -7,6 +7,25 @@ export const LANGS: { id: Lang; label: string; dir: "ltr" | "rtl"; speech: strin
 ];
 
 const en = {
+  scanTitle: "Check your own report",
+  scanIntro: "Take a photo of a lab report or prescription, upload a PDF, or paste the text.",
+  takePhoto: "Take photo",
+  uploadFile: "Upload photo or PDF",
+  pasteText: "Paste text",
+  readReport: "Read report",
+  reading: "Reading your report… this takes about 15–30 seconds.",
+  privacy: "Your file is sent securely to the AI to be read. ShifaClear does not store it.",
+  confirmTitle: "Check every value against your paper report",
+  confirmBody: "The AI only copied what it saw. Fix any mistakes, then continue. Rows marked ? were hard to read.",
+  confirmApply: "Values are correct – analyse",
+  discard: "Discard",
+  readAs: "Read as",
+  skippedTitle: "Not plain numbers (shown, not checked)",
+  labRange: "Lab range",
+  yourReport: "Your report",
+  fileTooBig: "This PDF is larger than 3 MB. Try a photo of each page instead.",
+  noValuesFound: "No results or medicines were found. Try a clearer photo, or type the values in.",
+  scannedReport: "Scanned report",
   appTagline: "Understand your lab results and medicines, safely.",
   disclaimer:
     "ShifaClear explains results and helps you prepare questions for your doctor. It does not diagnose conditions or change prescriptions. In an emergency call 998.",
@@ -109,6 +128,25 @@ const en = {
 export type UIStrings = typeof en;
 
 const ar: UIStrings = {
+  scanTitle: "افحص تقريرك",
+  scanIntro: "التقط صورة لتقرير المختبر أو الوصفة الطبية، أو ارفع ملف PDF، أو الصق النص.",
+  takePhoto: "التقط صورة",
+  uploadFile: "ارفع صورة أو PDF",
+  pasteText: "الصق النص",
+  readReport: "اقرأ التقرير",
+  reading: "جارٍ قراءة تقريرك… يستغرق ذلك 15 إلى 30 ثانية تقريباً.",
+  privacy: "يُرسل ملفك بشكل آمن إلى الذكاء الاصطناعي لقراءته، ولا يحتفظ به شفاء كلير.",
+  confirmTitle: "قارن كل قيمة بتقريرك الورقي",
+  confirmBody: "الذكاء الاصطناعي نسخ ما رآه فقط. صحّح أي خطأ ثم تابع. الأسطر المعلّمة بـ ؟ كانت صعبة القراءة.",
+  confirmApply: "القيم صحيحة – حلّل",
+  discard: "إلغاء",
+  readAs: "قُرئت كالتالي",
+  skippedTitle: "نتائج غير رقمية (معروضة، لم تُفحص)",
+  labRange: "نطاق المختبر",
+  yourReport: "تقريرك",
+  fileTooBig: "حجم ملف PDF أكبر من 3 ميغابايت. جرّب تصوير كل صفحة بدلاً من ذلك.",
+  noValuesFound: "لم يتم العثور على نتائج أو أدوية. جرّب صورة أوضح، أو أدخل القيم يدوياً.",
+  scannedReport: "تقرير ممسوح",
   appTagline: "افهم نتائج تحاليلك وأدويتك بأمان.",
   disclaimer:
     "شفاء كلير يشرح النتائج ويساعدك على تحضير أسئلتك للطبيب. لا يشخّص الأمراض ولا يغيّر الوصفات الطبية. في حالة الطوارئ اتصل بـ 998.",

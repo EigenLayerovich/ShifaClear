@@ -53,3 +53,32 @@ export function fileToBase64(file: File): Promise<{ data: string; mediaType: str
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Shrinks a photo in the browser before upload: longest edge ≤ maxEdge, JPEG.
+ * Keeps requests well under hosting limits and is the size Claude reads best.
+ */
+export async function downscaleImage(
+  file: File,
+  maxEdge = 1600,
+  quality = 0.85,
+): Promise<{ data: string; mediaType: "image/jpeg"; previewUrl: string }> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("This image format can't be opened here. Try a JPG or PNG photo, or a PDF.");
+  }
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not process the image.");
+  ctx.fillStyle = "#fff"; // transparent PNGs become white, not black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const url = canvas.toDataURL("image/jpeg", quality);
+  return { data: url.slice(url.indexOf(",") + 1), mediaType: "image/jpeg", previewUrl: url };
+}

@@ -28,12 +28,20 @@ export type AskOptions = {
   prompt: string;
   /** Optional images (base64 data, no "data:" prefix). */
   images?: { data: string; mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" }[];
+  /** Optional PDFs (base64, no "data:" prefix). Claude reads both the text and the page images. */
+  pdfs?: { data: string }[];
   effort?: Effort;
   maxTokens?: number;
 };
 
 function buildMessages(opts: AskOptions): Anthropic.Beta.BetaMessageParam[] {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...(opts.pdfs ?? []).map(
+      (pdf): Anthropic.Beta.BetaContentBlockParam => ({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: pdf.data },
+      }),
+    ),
     ...(opts.images ?? []).map(
       (img): Anthropic.Beta.BetaContentBlockParam => ({
         type: "image",

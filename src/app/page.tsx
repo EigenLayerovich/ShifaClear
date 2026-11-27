@@ -8,6 +8,7 @@ import { AuditDrawer } from "@/components/clinical/AuditDrawer";
 import { BiomarkerDashboard } from "@/components/clinical/Biomarkers";
 import { DoctorPrep } from "@/components/clinical/DoctorPrep";
 import { MedicationTimetable } from "@/components/clinical/Medications";
+import { ScanPanel, type ScanResult } from "@/components/clinical/ScanPanel";
 import { ValuesEditor } from "@/components/clinical/ValuesEditor";
 import { evaluateDocument } from "@/lib/clinical/engine";
 import type { PatientContext, RawDocument } from "@/lib/clinical/types";
@@ -20,6 +21,8 @@ export default function Home() {
   const [doc, setDoc] = useState<RawDocument>(DEMO_CASES[0].doc);
   const [docVersion, setDocVersion] = useState(0); // resets the editor when a new case loads
   const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState<ScanResult | null>(null); // scanned, awaiting confirmation
+  const [skipped, setSkipped] = useState<string[]>([]);
 
   // The whole clinical evaluation is synchronous, deterministic and runs in the browser.
   const report = useMemo(() => evaluateDocument(doc, ctx), [doc, ctx]);
@@ -30,6 +33,19 @@ export default function Home() {
     setCtx(c.context);
     setDoc(c.doc);
     setDocVersion((v) => v + 1);
+    setPending(null);
+    setSkipped([]);
+  }
+
+  function confirmScan(confirmed: RawDocument) {
+    if (!pending) return;
+    setCaseId("scan");
+    setCtx((c) => ({ ...c, ...pending.context }));
+    setDoc(confirmed);
+    setSkipped(pending.skipped);
+    setDocVersion((v) => v + 1);
+    setPending(null);
+    setEditing(false);
   }
 
   return (
@@ -64,6 +80,13 @@ export default function Home() {
           ))}
         </div>
 
+        <ScanPanel
+          onResult={(r) => {
+            setPending(r);
+            setTimeout(() => document.getElementById("confirm-h")?.scrollIntoView({ behavior: "smooth" }), 50);
+          }}
+        />
+
         <Card className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-4">
             <span className="font-medium">{t.patient}</span>
@@ -94,7 +117,11 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            <button onClick={() => setEditing(!editing)} className="ms-auto text-sm font-medium text-primary hover:underline" aria-expanded={editing}>
+            <button
+              onClick={() => setEditing(!editing)}
+              className="ms-auto text-sm font-medium text-primary hover:underline"
+              aria-expanded={editing}
+            >
               {editing ? t.hideValues : t.editValues}
             </button>
           </div>
@@ -102,32 +129,94 @@ export default function Home() {
         </Card>
       </section>
 
-      {/* ---------- Report ---------- */}
-      <RiskBanner risk={report.risk} />
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        <span dir="ltr">
-          {report.labName} {report.reportDate && `· ${report.reportDate}`}
-        </span>
-        <AuditDrawer steps={report.audit} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-8">
-          {report.alerts.length > 0 && (
-            <div className="lg:hidden">
-              <AlertList alerts={report.alerts} />
+      {/* ---------- Confirm scanned values (report stays hidden until confirmed) ---------- */}
+      {pending && (
+        <section aria-labelledby="confirm-h" className="rounded-2xl border-2 border-warn bg-surface p-5">
+          <h2 id="confirm-h" className="text-lg font-semibold">
+            {t.confirmTitle}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{t.confirmBody}</p>
+          <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              {pending.preview.kind === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local data URL preview
+                <img
+                  src={pending.preview.url}
+                  alt={t.yourReport}
+                  className="max-h-[70vh] w-full rounded-xl border border-line object-contain"
+                />
+              ) : pending.preview.kind === "pdf" ? (
+                <p className="rounded-xl bg-surface-2 p-4 text-sm" dir="ltr">
+                  📄 {pending.preview.name}
+                </p>
+              ) : (
+                <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl bg-surface-2 p-4 text-xs" dir="auto">
+                  {pending.preview.text}
+                </pre>
+              )}
+            </div>
+            <ValuesEditor
+              doc={pending.doc}
+              labMeta={pending.labMeta}
+              medMeta={pending.medMeta}
+              applyLabel={t.confirmApply}
+              onApply={confirmScan}
+              onCancel={() => setPending(null)}
+            />
+          </div>
+          {pending.skipped.length > 0 && (
+            <div className="mt-4 text-sm">
+              <p className="font-medium text-muted">{t.skippedTitle}</p>
+              <ul className="mt-1 list-disc ps-5" dir="ltr">
+                {pending.skipped.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
             </div>
           )}
-          <BiomarkerDashboard items={report.biomarkers} unmatched={report.unmatched} />
-          <MedicationTimetable meds={report.medications} />
-        </div>
-        <aside className="flex min-w-0 flex-col gap-6">
-          <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>
-            <AlertList alerts={report.alerts} />
+        </section>
+      )}
+
+      {/* ---------- Report ---------- */}
+      {!pending && (
+        <>
+          <RiskBanner risk={report.risk} />
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+            <span dir="ltr">
+              {report.labName} {report.reportDate && `· ${report.reportDate}`}
+            </span>
+            <AuditDrawer steps={report.audit} />
           </div>
-          <DoctorPrep report={report} />
-        </aside>
-      </div>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-8">
+              {report.alerts.length > 0 && (
+                <div className="lg:hidden">
+                  <AlertList alerts={report.alerts} />
+                </div>
+              )}
+              <BiomarkerDashboard items={report.biomarkers} unmatched={report.unmatched} />
+              <MedicationTimetable meds={report.medications} />
+            </div>
+            <aside className="flex min-w-0 flex-col gap-6">
+              <div className={report.alerts.length > 0 ? "hidden lg:block" : ""}>
+                <AlertList alerts={report.alerts} />
+              </div>
+              <DoctorPrep report={report} />
+            </aside>
+          </div>
+          {skipped.length > 0 && (
+            <div className="rounded-2xl border border-dashed border-line p-4 text-sm">
+              <p className="font-medium text-muted">{t.skippedTitle}</p>
+              <ul className="mt-1 list-disc ps-5" dir="ltr">
+                {skipped.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

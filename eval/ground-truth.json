@@ -1,0 +1,192 @@
+{
+  "lab-critical": {
+    "reportDate": "2026-11-25",
+    "biomarkers": [
+      [
+        "Potassium",
+        6.3,
+        "mmol/L"
+      ],
+      [
+        "Sodium",
+        131,
+        "mmol/L"
+      ],
+      [
+        "Creatinine",
+        212,
+        "µmol/L"
+      ],
+      [
+        "Urea",
+        19.5,
+        "mmol/L"
+      ],
+      [
+        "Bicarbonate",
+        17,
+        "mmol/L"
+      ],
+      [
+        "Glucose",
+        6.1,
+        "mmol/L"
+      ]
+    ],
+    "priorBiomarkers": [
+      [
+        "Potassium",
+        4.6,
+        "mmol/L"
+      ],
+      [
+        "Sodium",
+        139,
+        "mmol/L"
+      ],
+      [
+        "Creatinine",
+        94,
+        "µmol/L"
+      ],
+      [
+        "Urea",
+        6.2,
+        "mmol/L"
+      ]
+    ],
+    "medications": []
+  },
+  "lab-cardiometabolic": {
+    "reportDate": "2026-11-10",
+    "biomarkers": [
+      [
+        "HbA1c",
+        7.2,
+        "%"
+      ],
+      [
+        "Fasting glucose",
+        137,
+        "mg/dL"
+      ],
+      [
+        "Total cholesterol",
+        6.1,
+        "mmol/L"
+      ],
+      [
+        "LDL",
+        4.2,
+        "mmol/L"
+      ],
+      [
+        "HDL",
+        0.92,
+        "mmol/L"
+      ],
+      [
+        "Triglycerides",
+        2.6,
+        "mmol/L"
+      ],
+      [
+        "Creatinine",
+        105,
+        "µmol/L"
+      ],
+      [
+        "ALT",
+        52,
+        "U/L"
+      ],
+      [
+        "Vitamin D",
+        12.4,
+        "ng/mL"
+      ]
+    ],
+    "priorBiomarkers": [],
+    "medications": [],
+    "skipped": [
+      "eGFR"
+    ]
+  },
+  "prescription": {
+    "reportDate": "2026-11-18",
+    "biomarkers": [],
+    "priorBiomarkers": [],
+    "medications": [
+      [
+        "Cozaar",
+        "50 mg",
+        "OD"
+      ],
+      [
+        "Lasix",
+        "40 mg",
+        "OD"
+      ],
+      [
+        "Voltaren",
+        "50 mg",
+        "BD"
+      ],
+      [
+        "Glucophage",
+        "500 mg",
+        "BD"
+      ],
+      [
+        "Euthyrox",
+        "75 mcg",
+        "OD"
+      ],
+      [
+        "Calcium-D3",
+        "600",
+        "BD"
+      ]
+    ]
+  },
+  "lab-photo-messy": {
+    "reportDate": "2026-11-21",
+    "biomarkers": [
+      [
+        "Hemoglobin",
+        10.9,
+        "g/dL"
+      ],
+      [
+        "WBC",
+        6.8,
+        "x10^9/L"
+      ],
+      [
+        "Platelets",
+        312,
+        "x10^9/L"
+      ],
+      [
+        "Ferritin",
+        8,
+        "ng/mL"
+      ],
+      [
+        "TSH",
+        2.15,
+        "mIU/L"
+      ],
+      [
+        "Vitamin D",
+        41,
+        "nmol/L"
+      ]
+    ],
+    "priorBiomarkers": [],
+    "medications": [],
+    "skipped": [
+      "Urine protein"
+    ]
+  }
+}
