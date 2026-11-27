@@ -6,6 +6,7 @@ import { useSettings } from "@/components/Settings";
 import { AlertList, RiskBanner } from "@/components/clinical/AlertList";
 import { AuditDrawer } from "@/components/clinical/AuditDrawer";
 import { ClinicianView } from "@/components/clinical/ClinicianView";
+import { FamilyPanel, type Opened, SaveToFamily } from "@/components/clinical/Family";
 import { BiomarkerDashboard } from "@/components/clinical/Biomarkers";
 import { DoctorPrep } from "@/components/clinical/DoctorPrep";
 import { MedicationTimetable } from "@/components/clinical/Medications";
@@ -26,6 +27,9 @@ export default function Home() {
   const [pending, setPending] = useState<ScanResult | null>(null); // scanned, awaiting confirmation
   const [skipped, setSkipped] = useState<string[]>([]);
   const [view, setView] = useState<"patient" | "clinician">("patient");
+  const [family, setFamily] = useState<{ profileId: string; reportId: string; comparedWith?: string } | null>(null);
+  // The document as entered/scanned (without history added from family profiles): this is what gets saved.
+  const [baseDoc, setBaseDoc] = useState<RawDocument>(DEMO_CASES[0].doc);
 
   // The whole clinical evaluation is synchronous, deterministic and runs in the browser.
   const report = useMemo(() => evaluateDocument(doc, ctx), [doc, ctx]);
@@ -38,6 +42,19 @@ export default function Home() {
     setDocVersion((v) => v + 1);
     setPending(null);
     setSkipped([]);
+    setFamily(null);
+    setBaseDoc(c.doc);
+  }
+
+  function openFamily(o: Opened) {
+    setCaseId("family");
+    setCtx(o.context);
+    setDoc(o.doc);
+    setBaseDoc(o.doc.priorBiomarkers.length && o.comparedWith ? { ...o.doc, priorBiomarkers: [], priorDate: "" } : o.doc);
+    setFamily({ profileId: o.profileId, reportId: o.reportId, comparedWith: o.comparedWith });
+    setDocVersion((v) => v + 1);
+    setPending(null);
+    setSkipped([]);
   }
 
   function confirmScan(confirmed: RawDocument) {
@@ -45,6 +62,8 @@ export default function Home() {
     setCaseId("scan");
     setCtx((c) => ({ ...c, ...pending.context }));
     setDoc(confirmed);
+    setBaseDoc(confirmed);
+    setFamily(null);
     setSkipped(pending.skipped);
     setDocVersion((v) => v + 1);
     setPending(null);
@@ -82,6 +101,8 @@ export default function Home() {
             </button>
           ))}
         </div>
+
+        <FamilyPanel active={family} onOpen={openFamily} />
 
         <ScanPanel
           onResult={(r) => {
@@ -144,7 +165,16 @@ export default function Home() {
               {editing ? t.hideValues : t.editValues}
             </button>
           </div>
-          {editing && <ValuesEditor key={docVersion} doc={doc} onApply={setDoc} />}
+          {editing && (
+            <ValuesEditor
+              key={docVersion}
+              doc={doc}
+              onApply={(d) => {
+                setDoc(d);
+                setBaseDoc(family?.comparedWith ? { ...d, priorBiomarkers: [], priorDate: "" } : d);
+              }}
+            />
+          )}
         </Card>
       </section>
 
@@ -203,6 +233,11 @@ export default function Home() {
           <div className="no-print flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
             <span dir="ltr">
               {report.labName} {report.reportDate && `· ${report.reportDate}`}
+              {family?.comparedWith && (
+                <span className="ms-2 rounded-md bg-accent-soft px-2 py-0.5 text-accent">
+                  {t.comparedWith(family.comparedWith)}
+                </span>
+              )}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <div role="radiogroup" aria-label="View" className="flex rounded-xl border border-line bg-surface p-0.5">
@@ -223,6 +258,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+              <SaveToFamily doc={baseDoc} context={ctx} onSaved={openFamily} activeProfileId={family?.profileId} />
               <AuditDrawer steps={report.audit} />
             </div>
           </div>

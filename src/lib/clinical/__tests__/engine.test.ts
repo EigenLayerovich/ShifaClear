@@ -6,6 +6,7 @@ import { evaluateMedication, matchDrug, parseDirections } from "../medications";
 import type { PatientContext, RawDocument } from "../types";
 import { DEMO_CASES } from "@/lib/demo/cases";
 import { buildIcs, DEFAULT_TIMES } from "@/lib/ics";
+import { docFor, type Profile } from "@/lib/family";
 
 const def = (id: string) => BIOMARKER_BY_ID.get(id)!;
 const male: PatientContext = { age: 50, sex: "male" };
@@ -368,5 +369,35 @@ describe("calendar export (.ics)", () => {
     expect(ics).toContain("COUNT=30");
     expect(ics).toContain("Iftar");
     expect(ics).not.toContain("Morning");
+  });
+});
+
+describe("family history", () => {
+  const report = (id: string, date: string, k: number, prior: RawDocument["priorBiomarkers"] = []) => ({
+    id,
+    savedAt: 0,
+    doc: doc({ reportDate: date, biomarkers: [{ name: "Potassium", value: k, unit: "mmol/L" }], priorBiomarkers: prior }),
+  });
+  const p: Profile = {
+    id: "p1",
+    name: "Mum",
+    relation: "mother",
+    context: { age: 70, sex: "female" },
+    reports: [report("old", "2026-05-01", 4.2), report("new", "2026-11-01", 5.6)],
+  };
+
+  it("uses the previous saved report as the comparison", () => {
+    const r = docFor(p, "new")!;
+    expect(r.comparedWith).toBe("2026-05-01");
+    const evaluated = evaluateDocument(r.doc, p.context);
+    expect(evaluated.biomarkers[0].prior?.si).toBe(4.2);
+    expect(evaluated.biomarkers[0].prior?.trend).toBe("worsening");
+  });
+  it("the oldest report has nothing to compare with", () => {
+    expect(docFor(p, "old")!.comparedWith).toBeUndefined();
+  });
+  it("keeps a printed previous column instead of overriding it", () => {
+    const q = { ...p, reports: [report("old", "2026-05-01", 4.2), report("new", "2026-11-01", 5.6, [{ name: "K", value: 5.0, unit: "mmol/L" }])] };
+    expect(docFor(q, "new")!.comparedWith).toBeUndefined();
   });
 });
