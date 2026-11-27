@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/*
+ * "Calm clinical trust" palette. Use as Tailwind colours: bg-surface, text-muted,
+ * border-line, bg-primary, text-ok, bg-warn-soft, text-crit, etc.
+ */
+:root {
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #f0efe9;
+  --line: #e2e0d8;
+  --text: #17201f;
+  --muted: #5d6866;
+  --primary: #0f766e; /* Abu Dhabi teal */
+  --primary-hover: #0b5f58;
+  --primary-fg: #ffffff;
+  --accent: #0f766e;
+  --accent-soft: #e0f2ef;
+  --ok: #047857;
+  --ok-soft: #dcf3e9;
+  --warn: #a15c07;
+  --warn-soft: #fdf0d5;
+  --bad: #be123c;
+  --bad-soft: #fde4e8;
+  --crit: #b91c1c;
+  --crit-soft: #fee2e2;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --ring: #0f766e55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1514;
+    --surface: #161e1d;
+    --surface-2: #1e2827;
+    --line: #2c3836;
+    --text: #e8eeec;
+    --muted: #9fb0ad;
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --primary-fg: #04201d;
+    --accent: #5eead4;
+    --accent-soft: #123532;
+    --ok: #34d399;
+    --ok-soft: #0f2f24;
+    --warn: #fbbf24;
+    --warn-soft: #34270b;
+    --bad: #fb7185;
+    --bad-soft: #3a1520;
+    --crit: #f87171;
+    --crit-soft: #3d1414;
+    --danger: #f87171;
+    --danger-soft: #3d1414;
+    --ring: #2dd4bf66;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-crit: var(--crit);
+  --color-crit-soft: var(--crit-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans), var(--font-arabic), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+:lang(ar),
+[dir="rtl"] {
+  line-height: 1.75;
+}
+
+/* Elder mode: everything scales from the root font size, plus stronger contrast. */
+html[data-elder="true"] {
+  font-size: 125%;
+}
+html[data-elder="true"] body {
+  --muted: var(--text);
+  --line: var(--muted);
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 var(--ring); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+.recording {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+}
